@@ -1,0 +1,75 @@
+name: Release
+
+# Pushing a version tag builds both executables and saves them in a draft release.
+# A draft is only visible to people who can write to this repository until it is published.
+on:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Configure build for x64
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64
+
+      - name: Run build (x64)
+        shell: pwsh
+        run: .\Build.ps1 RELEASE x64 $True
+
+      - name: Configure build for x86
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: amd64_x86
+
+      - name: Run build (x86)
+        shell: pwsh
+        run: .\Build.ps1 RELEASE x86 $True
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: executables
+          path: |
+            bin/stadia-vigem-x64.exe
+            bin/stadia-vigem-x86.exe
+          if-no-files-found: error
+
+  draft-release:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: executables
+          path: bin
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          test -s bin/stadia-vigem-x64.exe
+          test -s bin/stadia-vigem-x86.exe
+          cat > notes.md <<'NOTES'
+          Stadia-ViGEm v1.2 with the bug that stopped rumble from working over USB fixed. Nothing else in the app has changed.
+
+          - Most people need `stadia-vigem-x64.exe`. Use `stadia-vigem-x86.exe` only on 32-bit Windows.
+          - [ViGEmBus](https://github.com/ViGEm/ViGEmBus/releases) must be installed.
+          - Quit any other copy of Stadia-ViGEm before starting this one.
+          - Rumble over Bluetooth still doesn't work on Windows.
+          - The files aren't signed, so Windows may show a warning the first time you run one.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" bin/stadia-vigem-x64.exe bin/stadia-vigem-x86.exe \
+            --draft --verify-tag --title "$GITHUB_REF_NAME" --notes-file notes.md
