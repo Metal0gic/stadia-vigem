@@ -1,5 +1,7 @@
 # Stadia-ViGEm
 
+> **This is an exact fork of [walkco/stadia-vigem](https://github.com/walkco/stadia-vigem) with one change: the bug that stopped rumble from working over USB is fixed.**
+
 Xbox 360 controller emulation for Stadia controller. Supports controllers connected via USB & bluetooth. Supports multiple devices and vibration (wired only). Forked from Mi-ViGEm (https://github.com/grayver/Mi-ViGEm) by grayver.
 Xbox 360 controller emulation driver is provided by ViGEm (https://github.com/ViGEm/ViGEmBus), by Benjamin Höglinger.
 
